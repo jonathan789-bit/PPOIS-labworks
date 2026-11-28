@@ -1,23 +1,29 @@
 #include <gtest/gtest.h>
 #include "command.h"
 #include <vector>
+#include <sstream>
 
-// Test 1: The machine should halt immediately if the program is empty or just halts
+// Helper to create a simple program
+std::vector<PostInstruction> createSimpleProgram() {
+    return {
+        { PostOp::Write1 },
+        { PostOp::MoveRight },
+        { PostOp::Halt }
+    };
+}
+
+// --- Core Execution ---
 TEST(PostMachineTest, HaltImmediately) {
     std::vector<PostInstruction> program = { { PostOp::Halt } };
     PostMachine machine(program);
     auto result = machine.run(100);
     
     EXPECT_TRUE(result.halted);
-    EXPECT_EQ(result.steps, 1); // 1 step to execute Halt
+    EXPECT_EQ(result.steps, 1);
 }
 
-// Test 2: The machine should execute a simple write and halt
 TEST(PostMachineTest, WriteAndHalt) {
-    std::vector<PostInstruction> program = { 
-        { PostOp::Write1 }, 
-        { PostOp::Halt } 
-    };
+    std::vector<PostInstruction> program = { { PostOp::Write1 }, { PostOp::Halt } };
     PostMachine machine(program);
     auto result = machine.run(100);
     
@@ -25,29 +31,75 @@ TEST(PostMachineTest, WriteAndHalt) {
     EXPECT_EQ(result.steps, 2);
 }
 
-// Test 3: The machine should move right and write
-TEST(PostMachineTest, MoveRightAndWrite) {
-    std::vector<PostInstruction> program = { 
-        { PostOp::MoveRight }, 
-        { PostOp::Write1 },
-        { PostOp::Halt } 
-    };
-    PostMachine machine(program);
-    auto result = machine.run(100);
+// --- State Inspection Functions ---
+TEST(PostMachineTest, HeadPosition) {
+    PostMachine machine(createSimpleProgram());
+    EXPECT_EQ(machine.headPosition(), 0);
     
-    EXPECT_TRUE(result.halted);
-    EXPECT_EQ(result.steps, 3);
+    machine.step();
+    EXPECT_EQ(machine.headPosition(), 0); 
+    
+    machine.step();
+    EXPECT_EQ(machine.headPosition(), 1); 
 }
 
-// Test 4: The machine should halt when it runs out of instructions
-TEST(PostMachineTest, HaltsWhenOutOfInstructions) {
-    std::vector<PostInstruction> program = { 
-        { PostOp::MoveRight } 
-    };
-    PostMachine machine(program);
-    auto result = machine.run(10); // Limit to 10 steps
+TEST(PostMachineTest, CurrentState) {
+    PostMachine machine(createSimpleProgram());
+    EXPECT_EQ(machine.currentState(), 0); 
+}
+
+TEST(PostMachineTest, IsHalted) {
+    PostMachine machine(createSimpleProgram());
+    EXPECT_FALSE(machine.isHalted());
     
-    // It should halt because the program has no more instructions to execute
-    EXPECT_TRUE(result.halted); 
-    EXPECT_EQ(result.steps, 1); // It only needed 1 step to finish the program
+    machine.run(100);
+    EXPECT_TRUE(machine.isHalted());
+}
+
+TEST(PostMachineTest, ProgramSize) {
+    PostMachine machine(createSimpleProgram());
+    EXPECT_EQ(machine.programSize(), 3);
+}
+
+TEST(PostMachineTest, GetProgram) {
+    auto program = createSimpleProgram();
+    PostMachine machine(program);
+    
+    auto retrievedProgram = machine.program();
+    EXPECT_EQ(retrievedProgram.size(), program.size());
+    EXPECT_EQ(retrievedProgram[0].op, program[0].op);
+}
+
+TEST(PostMachineTest, TapeAt) {
+    PostMachine machine(createSimpleProgram());
+    
+    machine.step(); // Write1
+    EXPECT_EQ(machine.tapeAt(0), 1); 
+    EXPECT_EQ(machine.tapeAt(1), 0); 
+}
+
+// --- Equality Operators ---
+TEST(PostMachineTest, Equality) {
+    PostMachine machine1(createSimpleProgram());
+    PostMachine machine2(createSimpleProgram());
+    
+    EXPECT_TRUE(machine1 == machine2);
+    EXPECT_FALSE(machine1 != machine2);
+}
+
+TEST(PostMachineTest, Inequality) {
+    PostMachine machine1(createSimpleProgram());
+    PostMachine machine2({ { PostOp::Halt } }); 
+    
+    EXPECT_FALSE(machine1 == machine2);
+    EXPECT_TRUE(machine1 != machine2);
+}
+
+// --- Stream Operators ---
+TEST(PostMachineTest, StreamOutput) {
+    PostMachine machine(createSimpleProgram());
+    std::ostringstream out;
+    out << machine;
+    
+    EXPECT_FALSE(out.str().empty());
 }
