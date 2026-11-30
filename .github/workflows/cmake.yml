@@ -2,7 +2,7 @@ name: C++ CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "lab1-work" ]
+    branches: [ "main", "lab1-work", "feature**" ]
   pull_request:
     branches: [ "main" ]
 
@@ -70,13 +70,13 @@ jobs:
       working-directory: ${{ github.workspace }}/Lab1/vector/build
       run: |
         $env:PATH += ";C:\Program Files\OpenCppCoverage"
-        OpenCppCoverage.exe --sources "${{ github.workspace }}\Lab1\vector\src" --export_type cobertura:coverage_vector.xml -- .\Debug\VectorTests.exe
+        OpenCppCoverage.exe --sources "${{ github.workspace }}\Lab1\vector\src" --excluded_sources "${{ github.workspace }}\Lab1\vector\src\main.cpp" --export_type cobertura:coverage_vector.xml -- .\Debug\VectorTests.exe
 
     - name: Run PostMachine Coverage
       working-directory: ${{ github.workspace }}/Lab1/PostMachine/build
       run: |
         $env:PATH += ";C:\Program Files\OpenCppCoverage"
-        OpenCppCoverage.exe --sources "${{ github.workspace }}\Lab1\PostMachine\src" --sources "${{ github.workspace }}\Lab1\PostMachine\include" --export_type cobertura:coverage_postmachine.xml -- .\Debug\PostMachineTests.exe
+        OpenCppCoverage.exe --sources "${{ github.workspace }}\Lab1\PostMachine\src" --sources "${{ github.workspace }}\Lab1\PostMachine\include" --excluded_sources "${{ github.workspace }}\Lab1\PostMachine\src\main.cpp" --export_type cobertura:coverage_postmachine.xml -- .\Debug\PostMachineTests.exe
 
     - name: Upload Coverage Reports
       uses: actions/upload-artifact@v4
@@ -89,6 +89,22 @@ jobs:
     # ---------------------------------------------------------
     # PACKAGE ARTIFACTS & RELEASE (Using Release builds)
     # ---------------------------------------------------------
+    - name: Enforce minimum 90% coverage
+      run: |
+        $reports = @(
+          "Lab1/vector/build/coverage_vector.xml",
+          "Lab1/PostMachine/build/coverage_postmachine.xml"
+        )
+        foreach ($report in $reports) {
+          [xml]$xml = Get-Content $report
+          $pct = [math]::Round([double]$xml.coverage.'line-rate' * 100, 2)
+          Write-Host "$report line coverage: $pct%"
+          if ($pct -lt 90) {
+            Write-Host "::error::Coverage in $report is $pct%, below the required 90%"
+            exit 1
+          }
+        }
+
     - name: Package Executables
       run: |
         mkdir Lab1-Release-Windows
