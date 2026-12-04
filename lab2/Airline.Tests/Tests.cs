@@ -118,6 +118,13 @@ public class StaffTests
         Assert.False(noHours.ValidateLicense());
         pilot.LogFlightHours(10);
         Assert.Equal(110, pilot.TotalFlightHours);
+
+        var busyPilot = new Pilot { Id = 3, FullName = "Busy", TotalFlightHours = 10, LicenseNumber = "L2", LicenseExpiry = DateTime.UtcNow.AddYears(1) };
+        var jet = new Aircraft { RegistrationNumber = "X9" };
+        busyPilot.AssignFlight("FL1", jet);
+        busyPilot.AssignFlight("FL2", jet);
+        busyPilot.AssignFlight("FL3", jet);
+        Assert.Throws<PilotNotAvailableException>(() => busyPilot.AssignFlight("FL4", jet));
     }
 
     [Fact]
