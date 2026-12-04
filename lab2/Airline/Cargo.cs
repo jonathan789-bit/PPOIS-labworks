@@ -39,7 +39,6 @@ public class SpecialBaggage : Baggage
     public bool RequiresApproval { get; set; }
     public DateTime InspectionDate { get; set; }
 
-    private bool _approved;
 
     public bool ValidateConditions()
     {
@@ -52,7 +51,7 @@ public class SpecialBaggage : Baggage
 
     public string Inspect() { InspectionDate = DateTime.UtcNow; return $"Inspected {HandlingType} baggage {TagId}"; }
 
-    public void Approve() { if (ExpiryDate < DateTime.UtcNow) throw new InvalidBaggageDataException("Baggage already expired."); _approved = true; }
+    public void Approve() { if (ExpiryDate < DateTime.UtcNow) throw new InvalidBaggageDataException("Baggage already expired."); }
 
     public void SetStorageConditions(string conditions) => StorageConditions = conditions;
 

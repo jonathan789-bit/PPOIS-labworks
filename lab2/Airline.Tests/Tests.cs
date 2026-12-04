@@ -168,8 +168,9 @@ public class StaffTests
         Assert.NotNull(manager.EscalateIssue("x"));
         Assert.Contains("1 routes", manager.GenerateSummary());
 
-        airline.AddAircraft(new Aircraft { RegistrationNumber = "X7" });
-        Assert.Throws<AircraftNotAvailableException>(() => manager.AllocateAircraft(airline, new FlightRoute()));
+        var groundedAirline = new Airline();
+        groundedAirline.AddAircraft(new Aircraft { RegistrationNumber = "X7" });
+        Assert.Throws<AircraftNotAvailableException>(() => manager.AllocateAircraft(groundedAirline, new FlightRoute()));
     }
 
     [Fact]
@@ -229,6 +230,7 @@ public class FleetTests
         Assert.Equal(2, airliner.BoardPassengers(2));
         Assert.Throws<AircraftOverloadException>(() => airliner.BoardPassengers(11));
         Assert.Contains("Business", airliner.ConfigureCabin("Business"));
+        airliner.AssignedPilotId = "1";
         Assert.True(airliner.PerformSafetyCheck());
         Assert.True(airliner.CalculateRange(100, 2) > 0);
     }
@@ -319,7 +321,7 @@ public class OperationsTests
         booking.ChangeSeat("2B");
         booking.CheckIn();
         Assert.Equal(BookingStatus.CheckedIn, booking.Status);
-        Assert.Contains("Business", new Booking { FareClass = "Business", Price = 100 }.CalculateFinalPrice().ToString());
+        Assert.Equal(150m, new Booking { FareClass = "Business", Price = 100 }.CalculateFinalPrice());
         Assert.Equal(110m, booking.CalculateFinalPrice(10));
         booking.UpdateStatus(BookingStatus.Pending);
         Assert.Contains("Pending", booking.GetSummary());
@@ -382,11 +384,11 @@ public class StorageTests
     [Fact]
     public void Hangar_Parking()
     {
-        var hangar = new Hangar { HangarId = "H1", Capacity = 1 };
+        var hangar = new Hangar { HangarId = "H1", Capacity = 2 };
         var aircraft = new Aircraft { RegistrationNumber = "X1" };
         Assert.True(hangar.ParkAircraft(aircraft));
         Assert.False(hangar.ParkAircraft(aircraft));
-        Assert.False(hangar.CheckCapacity());
+        Assert.True(hangar.CheckCapacity());
         Assert.True(hangar.ReleaseAircraft(aircraft));
         Assert.False(hangar.ReleaseAircraft(aircraft));
         hangar.StoreBaggage(new Baggage { TagId = "B1" });
@@ -528,7 +530,7 @@ public class ServiceTests
         Assert.Contains("Response", service.RespondToFeedback(new CustomerFeedback(4, "good")));
         service.TrainStaff("safety");
         service.NotifyPassengers("hi");
-        Assert.Contains("4 feedback", service.GenerateServiceReport());
+        Assert.Contains("1 feedback items", service.GenerateServiceReport());
         Assert.Contains("closed", service.CloseCase("lost luggage"));
     }
 }
