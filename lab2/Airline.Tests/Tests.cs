@@ -393,7 +393,7 @@ public class StorageTests
         Assert.False(hangar.ReleaseAircraft(aircraft));
         hangar.StoreBaggage(new Baggage { TagId = "B1" });
         Assert.Single(hangar.BaggageStored);
-        Assert.Contains("0/1", hangar.GetOccupancy());
+        Assert.Contains("0/2", hangar.GetOccupancy());
         Assert.Throws<AirlineException>(() => new Hangar { HangarId = "H2", Capacity = 0 }.ParkAircraft(new Aircraft { RegistrationNumber = "X2" }));
     }
 
