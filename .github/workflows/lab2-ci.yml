@@ -3,7 +3,7 @@ name: lab2 CI
 on:
   push:
     branches: [main, airline-variant]
-    paths: ['lab2/**']
+    paths: ['lab2/**', '.github/workflows/lab2-ci.yml']
   pull_request:
     paths: ['lab2/**']
 
@@ -43,8 +43,10 @@ jobs:
 
   release:
     needs: build-test
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -53,6 +55,12 @@ jobs:
           path: publish
       - name: Zip artifact
         run: cd publish && zip -r ../lab2-airline.zip .
-      - uses: softprops/action-gh-release@v2
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
+          tag_name: lab2-v1.0.${{ github.run_number }}
+          name: Lab2 Release v1.0.${{ github.run_number }}
+          body: Automated release of the lab2 Airline project (build ${{ github.run_number }}).
+          draft: false
+          prerelease: false
           files: lab2-airline.zip
