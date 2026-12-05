@@ -1,0 +1,58 @@
+name: lab2 CI
+
+on:
+  push:
+    branches: [main, airline-variant]
+    paths: ['lab2/**']
+  pull_request:
+    paths: ['lab2/**']
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: lab2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore Airline.sln
+
+      - name: Build
+        run: dotnet build Airline.sln -c Release --no-restore
+
+      - name: Lint (code style)
+        run: dotnet format Airline.sln --verify-no-changes --severity warn
+        continue-on-error: true
+
+      - name: Test with coverage (min 90%)
+        run: dotnet test Airline.Tests -c Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=cobertura /p:Threshold=90 /p:ThresholdStat=total
+
+      - name: Publish release artifact
+        run: dotnet publish Airline -c Release -r win-x64 --self-contained false -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab2-airline
+          path: lab2/publish
+
+  release:
+    needs: build-test
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab2-airline
+          path: publish
+      - name: Zip artifact
+        run: cd publish && zip -r ../lab2-airline.zip .
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: lab2-airline.zip
