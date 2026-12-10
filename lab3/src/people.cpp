@@ -23,7 +23,7 @@ void Person::setContact(const ContactInfo& contact) { contact_ = contact; }
 std::string Person::getFullName() const { return firstName_ + " " + lastName_; }
 
 int Person::getAge(int currentYear) const {
-    if (birthYear_ <= 0 || currentYear < birthYear_) {
+    if (!isValidPerson() || currentYear < birthYear_) {
         return 0;
     }
     return currentYear - birthYear_;

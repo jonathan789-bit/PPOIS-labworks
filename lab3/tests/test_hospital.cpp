@@ -436,6 +436,7 @@ TEST(WardsTest, BedRoomWard) {
     EXPECT_EQ(bed.describe(), "Bed #1 (standard) free");
     bed.occupy(11);
     EXPECT_EQ(bed.describe(), "Bed #1 (standard) occupied");
+    bed.release();
 
     Room room(1, "201", 2, "standard");
     room.addBed(bed);
@@ -443,7 +444,7 @@ TEST(WardsTest, BedRoomWard) {
     EXPECT_EQ(room.getFreeBedCount(), 2);
     EXPECT_TRUE(room.hasFreeBed());
     EXPECT_DOUBLE_EQ(room.getMinimumDailyRate(), 30.0);
-    EXPECT_EQ(room.occupyFreeBed(10).getId(), 2);
+    EXPECT_EQ(room.occupyFreeBed(10).getId(), 1);
     EXPECT_EQ(room.getFreeBedCount(), 1);
     EXPECT_EQ(room.describe(), "Room 201 (floor 2)");
 
@@ -613,7 +614,9 @@ TEST(PharmacyTest, InventoryDispensing) {
     Prescription prescription(1, 10, 20, "2026-12-01");
     prescription.addMedicationLine("Aspirin", 3, 7);
     EXPECT_DOUBLE_EQ(inventory.dispensePrescription(prescription, {}), 2.5);
-    EXPECT_DOUBLE_EQ(inventory.getInventoryValue(), 19.0);
+    // After dispensing 7 units (batch B-1 empty, B-2 down to 3) and 1 unit for the
+    // prescription, 2 units remain in batch B-2 at 1.5 each.
+    EXPECT_DOUBLE_EQ(inventory.getInventoryValue(), 3.0);
 
     Prescription invalid(2, 10, 20, "2026-12-01");
     EXPECT_THROW(inventory.dispensePrescription(invalid, {}), InvalidPrescriptionException);

@@ -40,7 +40,9 @@ Appointment::Appointment()
 Appointment::Appointment(int id, int patientId, int doctorId, const TimeSlot& slot,
                          const std::string& reason, bool urgent)
     : id_(id), patientId_(patientId), doctorId_(doctorId), slot_(slot), reason_(reason),
-      urgent_(urgent), status_(Status::Scheduled) {}
+      urgent_(urgent), status_(Status::Scheduled) {
+    slot_.book();
+}
 
 int Appointment::getId() const { return id_; }
 int Appointment::getPatientId() const { return patientId_; }
@@ -57,6 +59,7 @@ void Appointment::markNoShow() { status_ = Status::NoShow; }
 void Appointment::reschedule(const TimeSlot& newSlot) {
     slot_.release();
     slot_ = newSlot;
+    slot_.book();
     status_ = Status::Scheduled;
 }
 
