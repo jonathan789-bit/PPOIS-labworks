@@ -91,7 +91,6 @@ int Ward::getId() const { return id_; }
 const std::string& Ward::getName() const { return name_; }
 int Ward::getFloorNumber() const { return floorNumber_; }
 int Ward::getMaxRooms() const { return maxRooms_; }
-const std::vector<Room>& Ward::getRooms() const { return rooms_; }
 
 void Ward::addRoom(const Room& room) {
     if (static_cast<int>(rooms_.size()) >= maxRooms_) {
@@ -100,6 +99,9 @@ void Ward::addRoom(const Room& room) {
     }
     rooms_.push_back(room);
 }
+
+std::vector<Room>& Ward::getRooms() { return rooms_; }
+const std::vector<Room>& Ward::getRooms() const { return rooms_; }
 
 int Ward::getTotalBedCount() const {
     int total = 0;

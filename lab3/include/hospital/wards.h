@@ -69,6 +69,7 @@ public:
 
     // Adds a room; throws WardFullException when the ward already holds maxRooms rooms.
     void addRoom(const Room& room);
+    std::vector<Room>& getRooms();
     const std::vector<Room>& getRooms() const;
     int getTotalBedCount() const;
     int getOccupiedBedCount() const;
