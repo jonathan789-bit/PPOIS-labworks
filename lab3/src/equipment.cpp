@@ -70,6 +70,8 @@ EquipmentManager::EquipmentManager() : nextRecordId_(1) {}
 
 void EquipmentManager::registerDevice(const MedicalDevice& device) { devices_.push_back(device); }
 
+std::vector<MedicalDevice>& EquipmentManager::getDevices() { return devices_; }
+
 const std::vector<MedicalDevice>& EquipmentManager::getDevices() const { return devices_; }
 
 const MedicalDevice* EquipmentManager::findDevice(int deviceId) const {

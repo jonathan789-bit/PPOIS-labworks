@@ -70,6 +70,7 @@ public:
     EquipmentManager();
 
     void registerDevice(const MedicalDevice& device);
+    std::vector<MedicalDevice>& getDevices();
     const std::vector<MedicalDevice>& getDevices() const;
     const MedicalDevice* findDevice(int deviceId) const;
     // Adds a maintenance record; returns true when the device became operational afterwards.
