@@ -59,7 +59,6 @@ void Appointment::markNoShow() { status_ = Status::NoShow; }
 void Appointment::reschedule(const TimeSlot& newSlot) {
     slot_.release();
     slot_ = newSlot;
-    slot_.book();
     status_ = Status::Scheduled;
 }
 
