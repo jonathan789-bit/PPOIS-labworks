@@ -629,3 +629,63 @@ public class MetricsTests
         Assert.Contains("BY", calculator.GetRates());
     }
 }
+
+
+public class EdgeCaseTests
+{
+    [Fact]
+    public void Address_DistanceBetweenDifferentCities_IsPositive()
+    {
+        var from = new Address { City = "Minsk" };
+        var to = new Address { City = "Gomel" };
+        Assert.True(from.DistanceTo(to) > 0);
+    }
+
+    [Fact]
+    public void Passenger_ValidContactUpdate_Succeeds_AndInvalidNameFailsValidation()
+    {
+        var passenger = new Passenger { FullName = "Jane", PassportNumber = "MP1234567" };
+        passenger.UpdateContactInfo("new@example.com", "+375291112233");
+        Assert.Equal("new@example.com", passenger.Email);
+        Assert.False(new Passenger { PassportNumber = "MP1234567" }.ValidateData());
+    }
+
+    [Fact]
+    public void AirTrafficInfo_CalmConditions_NoDelay()
+    {
+        var info = new AirTrafficInfo { Region = "EU" };
+        info.Update("Low", "Clear");
+        Assert.False(info.IsDelayLikely());
+        Assert.Contains("Low", info.GetSummary());
+    }
+
+    [Fact]
+    public void HangarManager_AllocateUnit_ReturnsFreeUnit()
+    {
+        var manager = new HangarManager { HangarId = "H2" };
+        var zone = new StorageZone { ZoneId = "Z1", Name = "North" };
+        zone.Units.Add(new StorageUnit { UnitId = "U9", Capacity = 1 });
+        Assert.Equal("U9", manager.AllocateUnit(zone).UnitId);
+    }
+
+    [Fact]
+    public void Tracking_GetEta_WithoutTracking_Throws()
+    {
+        var tracking = new FlightTrackingSystem();
+        var aircraft = new Aircraft { RegistrationNumber = "X9" };
+        var route = new FlightRoute { DistanceKm = 800 };
+        Assert.Throws<AirlineException>(() => tracking.GetETA(aircraft, route));
+    }
+
+    [Fact]
+    public void ServiceManagement_RateService_WithoutFeedback_IsZero()
+    {
+        Assert.Equal(0, new ServiceManagement().RateService());
+    }
+
+    [Fact]
+    public void ExpenseTracker_Breakdown_EmptyWhenNoExpenses()
+    {
+        Assert.Equal("", new ExpenseTracker().GetBreakdown());
+    }
+}
