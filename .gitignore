@@ -4,3 +4,8 @@ build/
 *.lib
 *.pdb
 *.ilk
+build-*/
+publish/
+coverage*.txt
+*.gcda
+*.gcno
