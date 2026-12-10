@@ -41,6 +41,7 @@ public:
     const std::string& getRoomClass() const;
 
     void addBed(const Bed& bed);
+    std::vector<Bed>& getBeds();
     const std::vector<Bed>& getBeds() const;
     int getFreeBedCount() const;
     // Occupies a free bed for the patient; throws BedNotAvailableException when full.

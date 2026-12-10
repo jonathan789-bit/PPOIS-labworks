@@ -39,9 +39,11 @@ int Room::getId() const { return id_; }
 const std::string& Room::getRoomNumber() const { return roomNumber_; }
 int Room::getFloorNumber() const { return floorNumber_; }
 const std::string& Room::getRoomClass() const { return roomClass_; }
-const std::vector<Bed>& Room::getBeds() const { return beds_; }
 
 void Room::addBed(const Bed& bed) { beds_.push_back(bed); }
+
+std::vector<Bed>& Room::getBeds() { return beds_; }
+const std::vector<Bed>& Room::getBeds() const { return beds_; }
 
 int Room::getFreeBedCount() const {
     int freeBeds = 0;
