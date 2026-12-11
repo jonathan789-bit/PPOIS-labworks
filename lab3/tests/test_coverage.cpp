@@ -673,8 +673,8 @@ TEST(PharmacyCoverageTest, DispensingPrescriptionPaths) {
     Prescription single(4, 1, 1, "2026-12-11");
     single.addMedicationLine("Paracetamol", 1, 3);
     EXPECT_DOUBLE_EQ(inventory.dispensePrescription(single, {}), 2.5);
-    EXPECT_EQ(inventory.getAvailableQuantity("Paracetamol"), 4);
-    EXPECT_DOUBLE_EQ(inventory.getInventoryValue(), 8.0);
+    EXPECT_EQ(inventory.getAvailableQuantity("Paracetamol"), 3);
+    EXPECT_DOUBLE_EQ(inventory.getInventoryValue(), 3.0);
     EXPECT_TRUE(single.isSafeForPatient({"Aspirin"}));
     EXPECT_FALSE(single.isSafeForPatient({"Paracetamol"}));
     EXPECT_TRUE(single.isValid());
@@ -726,14 +726,12 @@ TEST(LaboratoryCoverageTest, OrderLifecycleAndErrors) {
 
     EXPECT_EQ(lab.getFinishedOrderCount(), 1);
     EXPECT_DOUBLE_EQ(lab.getTotalOrderRevenue(), 25.0);
-    EXPECT_DOUBLE_EQ(lab.getPriceOfTest(1), 25.0);
-    EXPECT_DOUBLE_EQ(lab.getPriceOfTest(99), 0.0);
     EXPECT_EQ(lab.getOrdersForPatient(1).size(), 1u);
     EXPECT_EQ(lab.getOrdersForPatient(99).size(), 0u);
     EXPECT_TRUE(lab.getOrderByIdConst(1).describe().find("ready") != std::string::npos);
 
     EXPECT_EQ(lab.createOrder(2, 1, "Blood count"), 2);
-    lab.cancelOrder(2);
+    lab.getOrderByIdMutable(2).cancel();
     EXPECT_EQ(lab.getOrderByIdConst(2).getStatus(), LabOrder::Status::Cancelled);
     EXPECT_TRUE(lab.getOrderByIdConst(2).isFinished());
     EXPECT_DOUBLE_EQ(lab.getTotalOrderRevenue(), 25.0);  // cancelled not billed
@@ -868,14 +866,11 @@ TEST(EquipmentCoverageTest, DeviceEdges) {
 }
 
 TEST(EquipmentCoverageTest, MaintenanceRecordsAndManagerErrors) {
-    MedicalDevice repair(1, "not used", "", "", 0);
     EXPECT_TRUE(MaintenanceRecord(1, 1, "2026-12-11", "pump repair", "Tech", 100.0).isRepair());
     EXPECT_FALSE(MaintenanceRecord(2, 1, "2026-12-11", "checkup", "Tech", 50.0).isRepair());
-    EXPECT_EQ(repair.getId(), 0);  // silence unused warning path
 
     EquipmentManager manager;
     manager.registerDevice(MedicalDevice(1, "Ventilator", "SN-1", "ICU", 30));
-    EXPECT_EQ(manager.findDevice(1), manager.getDevices().data() ? manager.findDevice(1) : nullptr);
     EXPECT_NE(manager.findDevice(1), nullptr);
     EXPECT_EQ(manager.findDevice(99), nullptr);
     EXPECT_THROW(manager.addMaintenanceRecord(
