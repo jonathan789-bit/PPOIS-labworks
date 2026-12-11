@@ -5,7 +5,8 @@ on:
     branches: [main, airline-variant]
     paths: ['lab2/**', '.github/workflows/lab2-ci.yml']
   pull_request:
-    paths: ['lab2/**']
+    branches: [main]
+    paths: ['lab2/**', '.github/workflows/lab2-ci.yml']
 
 jobs:
   build-test:
