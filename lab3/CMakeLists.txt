@@ -37,7 +37,7 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(hospital_tests tests/test_hospital.cpp)
+add_executable(hospital_tests tests/test_hospital.cpp tests/test_coverage.cpp)
 target_link_libraries(hospital_tests PRIVATE hospital_lib gtest_main)
 
 include(GoogleTest)
