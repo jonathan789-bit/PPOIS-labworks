@@ -52,8 +52,27 @@ jobs:
           name: lab3-hospital
           path: lab3/publish
 
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: lab3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Windows CLI
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --target hospital_cli
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab3-hospital-windows
+          path: lab3/build/Release/hospital_cli.exe
+
   release:
-    needs: build-test
+    needs: [build-test, build-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -63,6 +82,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: lab3-hospital
+          path: publish
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab3-hospital-windows
           path: publish
       - name: Zip artifact
         run: cd publish && zip -r ../lab3-hospital.zip .
