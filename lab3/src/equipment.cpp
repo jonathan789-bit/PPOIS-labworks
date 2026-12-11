@@ -84,10 +84,6 @@ const MedicalDevice* EquipmentManager::findDevice(int deviceId) const {
 }
 
 bool EquipmentManager::addMaintenanceRecord(const MaintenanceRecord& record, bool repaired) {
-    const MaintenanceRecord storedRecord(record.getId(), record.getDeviceId(), record.getDate(),
-                                         record.getDescription(), record.getTechnicianName(),
-                                         record.getCost());
-    records_.push_back(storedRecord);
     MedicalDevice* targetDevice = nullptr;
     for (MedicalDevice& device : devices_) {
         if (device.getId() == record.getDeviceId()) {
@@ -95,8 +91,13 @@ bool EquipmentManager::addMaintenanceRecord(const MaintenanceRecord& record, boo
         }
     }
     if (targetDevice == nullptr) {
+        // Reject before storing so a failed record is not counted anywhere.
         throw EquipmentUnavailableException("Unknown device " + std::to_string(record.getDeviceId()));
     }
+    const MaintenanceRecord storedRecord(record.getId(), record.getDeviceId(), record.getDate(),
+                                         record.getDescription(), record.getTechnicianName(),
+                                         record.getCost());
+    records_.push_back(storedRecord);
     if (repaired) {
         targetDevice->setCondition(MedicalDevice::Condition::Operational);
         return true;

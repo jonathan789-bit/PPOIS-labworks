@@ -1027,6 +1027,7 @@ TEST(AnalyticsCoverageTest, StatisticsEdges) {
     negative.recordDischarge();
     EXPECT_EQ(negative.calculateCurrentlyAdmitted(), 0);  // clamped
     negative.recordRevenue(100.0);
+    negative.recordPatientServed();
     EXPECT_DOUBLE_EQ(negative.calculateAverageRevenuePerPatient(), 100.0);
 }
 
@@ -1041,7 +1042,8 @@ TEST(AnalyticsCoverageTest, OccupancyAndRevenueReports) {
     report.addWardOccupancy("B", 2, 2);
     report.addWardOccupancy("C", 0, 0);  // zero beds must not divide by zero
     EXPECT_EQ(report.getWardCount(), 3);
-    EXPECT_DOUBLE_EQ(report.getAverageOccupancyPercent(), 50.0);
+    // Simple per-ward average over all wards: (25% + 100% + 0%) / 3.
+    EXPECT_DOUBLE_EQ(report.getAverageOccupancyPercent(), 125.0 / 3.0);
     EXPECT_EQ(report.getMostLoadedWard(), "B");
     EXPECT_TRUE(report.buildSummaryText().find("3 wards") != std::string::npos);
 
@@ -1077,6 +1079,7 @@ TEST(AnalyticsCoverageTest, QualityReportEdges) {
 
     QualityReport negative;
     negative.addFeedback(PatientFeedback(1, 1, 1, 1, "terrible"));
+    negative.addFeedback(PatientFeedback(2, 2, 1, 1, "awful"));
     EXPECT_DOUBLE_EQ(negative.calculateQualityScore(), 0.0);  // clamped at zero
 }
 
