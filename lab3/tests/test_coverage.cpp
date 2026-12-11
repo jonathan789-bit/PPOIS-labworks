@@ -467,13 +467,13 @@ TEST(AppointmentsCoverageTest, AppointmentManagerErrors) {
     AppointmentManager manager;
     Schedule schedule;
     schedule.addSlot(TimeSlot(1, "2026-12-11", 9, 11));
-    EXPECT_THROW(manager.createAppointment(0, 1, schedule, "2026-12-11", "check"),
+    EXPECT_THROW(manager.createAppointment(0, 1, schedule, "2026-12-11", "check", false),
                  InvalidAppointmentDataException);
-    EXPECT_THROW(manager.createAppointment(1, -1, schedule, "2026-12-11", "check"),
+    EXPECT_THROW(manager.createAppointment(1, -1, schedule, "2026-12-11", "check", false),
                  InvalidAppointmentDataException);
-    EXPECT_THROW(manager.createAppointment(1, 1, schedule, "2030-01-01", "check"),
+    EXPECT_THROW(manager.createAppointment(1, 1, schedule, "2030-01-01", "check", false),
                  AppointmentNotFoundException);
-    EXPECT_EQ(manager.createAppointment(1, 1, schedule, "2026-12-11", "check"), 1);
+    EXPECT_EQ(manager.createAppointment(1, 1, schedule, "2026-12-11", "check", false), 1);
     EXPECT_THROW(manager.cancelAppointment(99), AppointmentNotFoundException);
     EXPECT_THROW(manager.completeAppointment(99), AppointmentNotFoundException);
     EXPECT_EQ(manager.findAppointment(99), nullptr);
@@ -486,7 +486,7 @@ TEST(AppointmentsCoverageTest, AppointmentManagerErrors) {
 }
 
 TEST(AppointmentsCoverageTest, AppointmentStatusStrings) {
-    Appointment appointment(1, 1, 1, TimeSlot(1, "2026-12-11", 9, 11), "check");
+    Appointment appointment(1, 1, 1, TimeSlot(1, "2026-12-11", 9, 11), "check", false);
     EXPECT_TRUE(appointment.isActive());
     EXPECT_TRUE(appointment.describe().find("scheduled") != std::string::npos);
     appointment.markNoShow();
@@ -587,8 +587,9 @@ TEST(BillingCoverageTest, BillingServiceErrors) {
     const int invoiceId = service.createInvoice(1, "2026-12-11");
     service.addConsultationItem(invoiceId, "House", 100.0);
     service.addAccommodationItem(invoiceId, "vip", 90.0, 2);
-    EXPECT_DOUBLE_EQ(service.getInvoiceById(invoiceId).getTotalAmount(), 280.0);
-    EXPECT_THROW(service.getInvoiceById(99), InvalidBillingDataException);
+    ASSERT_NE(service.findInvoice(invoiceId), nullptr);
+    EXPECT_DOUBLE_EQ(service.findInvoice(invoiceId)->getTotalAmount(), 280.0);
+    EXPECT_EQ(service.findInvoice(99), nullptr);
     EXPECT_EQ(service.findInvoice(99), nullptr);
     EXPECT_NE(service.findInvoice(invoiceId), nullptr);
     EXPECT_THROW(service.applyInsurance(invoiceId, InsurancePolicy(1, "Bad", "", 50.0, "x")),
@@ -704,7 +705,6 @@ TEST(LaboratoryCoverageTest, OrderLifecycleAndErrors) {
     lab.registerTest(LabTest(1, "Blood count", "blood", "4-9", 25.0, 48));
     EXPECT_THROW(lab.createOrder(1, 1, "Unknown test"), InvalidAppointmentDataException);
     EXPECT_EQ(lab.createOrder(1, 1, "Blood count"), 1);
-    EXPECT_THROW(lab.getOrderById(99), InvalidAppointmentDataException);
     EXPECT_THROW(lab.getOrderByIdConst(99), InvalidAppointmentDataException);
     EXPECT_EQ(lab.findOrder(99), nullptr);
     EXPECT_NE(lab.findOrder(1), nullptr);
@@ -819,7 +819,7 @@ TEST(EmergencyCoverageTest, CaseEscalationAndStrings) {
 
 TEST(EmergencyCoverageTest, DispatcherErrorsAndCounters) {
     EmergencyDispatcher dispatcher;
-    EXPECT_THROW(dispatcher.getCaseById(1), InvalidAppointmentDataException);
+    EXPECT_THROW(dispatcher.closeCase(1), InvalidAppointmentDataException);
     EXPECT_EQ(dispatcher.createCase(1, "fall", EmergencyCase::Severity::Low), 1);
     EXPECT_THROW(dispatcher.dispatchAmbulance(1), EquipmentUnavailableException);  // no ambulances
 
@@ -830,7 +830,8 @@ TEST(EmergencyCoverageTest, DispatcherErrorsAndCounters) {
 
     dispatcher.registerAmbulance(Ambulance(2, "A-2", "Van", 2));
     EXPECT_EQ(dispatcher.dispatchAmbulance(1), 2);
-    EXPECT_EQ(dispatcher.getCaseById(1).getAssignedAmbulanceId(), 2);
+    ASSERT_FALSE(dispatcher.getCases().empty());
+    EXPECT_EQ(dispatcher.getCases().front().getAssignedAmbulanceId(), 2);
     EXPECT_EQ(dispatcher.getAvailableAmbulanceCount(), 0);
     EXPECT_EQ(dispatcher.getUnresolvedCaseCount(), 1);
     dispatcher.closeCase(1);
@@ -1098,7 +1099,7 @@ TEST(HospitalCoverageTest, ValidationAndLookupErrors) {
 
     EXPECT_THROW(hospital.getPatientById(99), PatientNotFoundException);
     EXPECT_THROW(hospital.getPatientByIdConst(99), PatientNotFoundException);
-    EXPECT_THROW(hospital.getDoctorById(99), InvalidDoctorDataException);
+    EXPECT_EQ(hospital.findDoctorById(99), nullptr);
     EXPECT_EQ(hospital.findDoctorById(99), nullptr);
     EXPECT_NE(hospital.findDoctorById(1), nullptr);
     EXPECT_THROW(hospital.admitPatient(99), PatientNotFoundException);

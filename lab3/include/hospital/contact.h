@@ -54,9 +54,10 @@ public:
     // True when phone and email are both valid.
     bool isReachable() const;
 
-private:
+    // Number of digit characters in a phone string; public so it is testable.
     static int countDigits(const std::string& text);
 
+private:
     std::string phone_;
     std::string email_;
     std::string emergencyPhone_;
