@@ -1,0 +1,77 @@
+name: lab3 CI
+
+on:
+  push:
+    branches: [main, hospital-variant]
+    paths: ['lab3/**', '.github/workflows/lab3-ci.yml']
+  pull_request:
+    paths: ['lab3/**']
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcovr cppcheck
+
+      - name: Static analysis (cppcheck)
+        run: cppcheck --enable=warning,style --error-exitcode=0 --suppress=unusedFunction include src cli
+
+      - name: Configure (coverage enabled)
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="--coverage"
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check coverage (min 90%)
+        run: gcovr --root . --filter 'include' --filter 'src' --print-summary --fail-under-line 90
+
+      - name: Build release CLI
+        run: |
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-release -j --target hospital_cli
+
+      - name: Collect release artifact
+        run: |
+          mkdir -p publish
+          cp build-release/hospital_cli publish/
+          cp README.md publish/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab3-hospital
+          path: lab3/publish
+
+  release:
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lab3-hospital
+          path: publish
+      - name: Zip artifact
+        run: cd publish && zip -r ../lab3-hospital.zip .
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lab3-v1.0.${{ github.run_number }}
+          name: Lab3 Release v1.0.${{ github.run_number }}
+          body: Automated release of the lab3 Hospital Management System (build ${{ github.run_number }}).
+          draft: false
+          prerelease: false
+          files: lab3-hospital.zip
