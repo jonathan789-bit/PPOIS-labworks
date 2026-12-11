@@ -34,7 +34,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Check coverage (min 90%)
-        run: gcovr --root . --filter 'lab3/include' --filter 'lab3/src' --print-summary --fail-under-line 90
+        run: gcovr --root . --filter 'include' --filter 'src' --print-summary --fail-under-line 90
 
       - name: Build release CLI
         run: |
