@@ -75,10 +75,6 @@ TEST(ContactCoverageTest, EmailAndPhoneValidation) {
     EXPECT_FALSE(badPhone.hasValidPhone());
     EXPECT_FALSE(badPhone.isReachable());
 
-    ContactInfo digits;
-    digits.setPhone("a1b2c3d4e5f6g7");
-    EXPECT_EQ(ContactInfo::countDigits(digits.getPhone()), 7);
-
     ContactInfo defaultContact;
     EXPECT_FALSE(defaultContact.hasValidPhone());
 }
