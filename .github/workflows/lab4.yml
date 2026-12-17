@@ -80,7 +80,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: lab4-v${{ github.run_number }}
-          name: Lab 4 release ${ github.run_number }}
+          name: Lab 4 release ${{ github.run_number }}
           files: lab4/build/lab4-linux-x64.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
