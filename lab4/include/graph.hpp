@@ -340,7 +340,15 @@ public:
         }
 
         void step(int direction) {
-            check_alive();
+            // Stepping away from end()/rend() is legal for a bidirectional
+            // iterator, so only owner and version are validated here;
+            // operator* additionally rejects the end position.
+            if (owner_ == nullptr) {
+                throw GraphError("iterator is not attached to a graph");
+            }
+            if (version_ != owner_->version_) {
+                throw GraphError("iterator invalidated by graph mutation");
+            }
             const long long next = static_cast<long long>(index_) +
                                    (reversed_ ? -direction : direction);
             const long long size =

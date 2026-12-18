@@ -66,47 +66,42 @@ void spreadsortRecursive(RandomIt first, RandomIt last,
         bucketCount = static_cast<std::size_t>((range >> bits) + 1);
     }
 
-    // Distribute element positions into buckets by the selected bits.
-    std::vector<std::pair<std::size_t, std::uint64_t>> indexed;
-    indexed.reserve(count);
-    for (RandomIt it = first; it != last; ++it) {
-        const std::uint64_t key = extract(*it) - minKey;
-        indexed.emplace_back(static_cast<std::size_t>(key >> bits), key);
-    }
-
-    // Counting-sort the positions by bucket, then permute the elements.
+    // Bucket each element by the selected bits of its relative key.
+    std::vector<std::size_t> bucketOf(count);
     std::vector<std::size_t> offsets(bucketCount + 1, 0);
-    for (const auto& entry : indexed) {
-        ++offsets[entry.first + 1];
+    std::vector<std::uint64_t> bucketMin(bucketCount,
+        std::numeric_limits<std::uint64_t>::max());
+    std::vector<std::uint64_t> bucketMax(bucketCount, 0);
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::uint64_t key =
+            extract(*(first + static_cast<std::ptrdiff_t>(i))) - minKey;
+        const std::size_t bucket = static_cast<std::size_t>(key >> bits);
+        bucketOf[i] = bucket;
+        ++offsets[bucket + 1];
+        if (key < bucketMin[bucket]) {
+            bucketMin[bucket] = key;
+        }
+        if (key > bucketMax[bucket]) {
+            bucketMax[bucket] = key;
+        }
     }
     for (std::size_t i = 1; i < offsets.size(); ++i) {
         offsets[i] += offsets[i - 1];
     }
-    std::vector<std::size_t> positions(offsets.begin(), offsets.end() - 1);
-    std::vector<typename std::iterator_traits<RandomIt>::value_type> ordered;
-    ordered.reserve(count);
-    for (const auto& entry : indexed) {
-        ordered.push_back(std::move(*(first +
-            static_cast<std::ptrdiff_t>(positions[entry.first]))));
-        ++positions[entry.first];
+
+    // Stable counting-sort placement: element i lands on the next free
+    // position inside its own bucket, so bucket ranges end up contiguous.
+    std::vector<std::size_t> cursor(offsets.begin(), offsets.end() - 1);
+    std::vector<typename std::iterator_traits<RandomIt>::value_type> ordered(
+        count);
+    for (std::size_t i = 0; i < count; ++i) {
+        ordered[cursor[bucketOf[i]]++] =
+            std::move(*(first + static_cast<std::ptrdiff_t>(i)));
     }
     for (std::size_t i = 0; i < count; ++i) {
         *(first + static_cast<std::ptrdiff_t>(i)) = std::move(ordered[i]);
     }
 
-    // Track the real key range of every bucket and recurse into it.
-    std::vector<std::uint64_t> bucketMin(bucketCount,
-        std::numeric_limits<std::uint64_t>::max());
-    std::vector<std::uint64_t> bucketMax(bucketCount, 0);
-    for (const auto& entry : indexed) {
-        const std::size_t bucket = entry.first;
-        if (entry.second < bucketMin[bucket]) {
-            bucketMin[bucket] = entry.second;
-        }
-        if (entry.second > bucketMax[bucket]) {
-            bucketMax[bucket] = entry.second;
-        }
-    }
     for (std::size_t b = 0; b < bucketCount; ++b) {
         const std::size_t begin = offsets[b];
         const std::size_t end = offsets[b + 1];
