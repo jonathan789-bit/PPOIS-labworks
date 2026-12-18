@@ -337,3 +337,145 @@ TEST(GraphTest, StreamOutputUsesIterators) {
     EXPECT_NE(text.find("0-1"), std::string::npos);
     EXPECT_NE(text.find("1-2"), std::string::npos);
 }
+
+// -------------------- branch coverage: iterator and error paths -------------
+
+TEST(GraphTest, HasEdgeWithUnknownVertexThrows) {
+    Graph<std::string> graph = makeTriangle();
+    EXPECT_THROW(graph.has_edge(0, 9), GraphError);
+    EXPECT_THROW(graph.has_edge(9, 0), GraphError);
+}
+
+TEST(GraphTest, VertexValueOfUnknownVertexThrows) {
+    Graph<std::string> graph = makeTriangle();
+    EXPECT_THROW(graph.vertex_value(9), GraphError);
+}
+
+TEST(GraphTest, VertexIteratorWalksBackPastBeginAndForwardAgain) {
+    Graph<std::string> graph = makeTriangle();
+    auto it = graph.vertex_end();
+    --it;
+    EXPECT_EQ((*it).first, 2u);
+    --it;
+    EXPECT_EQ((*it).first, 1u);
+    --it;
+    EXPECT_EQ((*it).first, 0u);
+    --it;  // rend position
+    EXPECT_THROW(*it, GraphError);
+    ++it;  // back to the first vertex
+    EXPECT_EQ((*it).first, 0u);
+}
+
+TEST(GraphTest, EdgeIteratorWalksBackPastBeginAndForwardAgain) {
+    Graph<std::string> graph = makeTriangle();
+    auto it = graph.edge_end();
+    --it;
+    EXPECT_EQ(*it, Edge(1, 2));
+    --it;
+    EXPECT_EQ(*it, Edge(0, 2));
+    --it;
+    EXPECT_EQ(*it, Edge(0, 1));
+    --it;  // rend position
+    EXPECT_THROW(*it, GraphError);
+    ++it;  // back to the first edge
+    EXPECT_EQ(*it, Edge(0, 1));
+}
+
+TEST(GraphTest, IncidentEdgeIteratorsTraverseBothDirections) {
+    Graph<std::string> graph = makeTriangle();
+    auto incident = graph.incident_edges(1);
+    std::vector<Edge> forward;
+    for (auto it = incident.first; it != incident.second; ++it) {
+        forward.push_back(*it);
+    }
+    EXPECT_EQ(forward, (std::vector<Edge>{{0, 1}, {1, 2}}));
+    std::vector<Edge> backward;
+    auto last = incident.second;
+    for (--last;; --last) {
+        backward.push_back(*last);
+        if (last == incident.first) {
+            break;
+        }
+    }
+    EXPECT_EQ(backward, (std::vector<Edge>{{1, 2}, {0, 1}}));
+    EXPECT_THROW(*incident.second, GraphError);
+}
+
+TEST(GraphTest, AdjacentIteratorsTraverseBothDirections) {
+    Graph<std::string> graph = makeTriangle();
+    auto adjacent = graph.adjacent_vertices(0);
+    std::vector<std::size_t> forward;
+    for (auto it = adjacent.first; it != adjacent.second; ++it) {
+        forward.push_back(*it);
+    }
+    EXPECT_EQ(forward, (std::vector<std::size_t>{1, 2}));
+    auto last = adjacent.second;
+    --last;
+    EXPECT_EQ(*last, 2u);
+    --last;
+    EXPECT_EQ(*last, 1u);
+    auto before = adjacent.first;
+    --before;
+    EXPECT_THROW(*before, GraphError);
+    ++before;
+    EXPECT_EQ(*before, 1u);
+    EXPECT_THROW(*adjacent.second, GraphError);
+}
+
+TEST(GraphTest, IsolatedVertexHasEmptyRanges) {
+    Graph<int> graph;
+    graph.add_vertex(1);
+    graph.add_vertex(2);
+    auto adjacent = graph.adjacent_vertices(0);
+    EXPECT_TRUE(adjacent.first == adjacent.second);
+    auto incident = graph.incident_edges(0);
+    EXPECT_TRUE(incident.first == incident.second);
+}
+
+TEST(GraphTest, RemoveVertexViaReversedOrForeignIteratorThrows) {
+    Graph<std::string> graph = makeTriangle();
+    auto reversed = graph.vertex_rbegin();
+    EXPECT_THROW(graph.remove_vertex(reversed), GraphError);
+    Graph<std::string> other = makeTriangle();
+    auto foreign = other.vertex_begin();
+    EXPECT_THROW(graph.remove_vertex(foreign), GraphError);
+}
+
+TEST(GraphTest, RemoveEdgeViaForeignIteratorThrows) {
+    Graph<std::string> graph = makeTriangle();
+    Graph<std::string> other = makeTriangle();
+    auto foreign = other.edge_begin();
+    EXPECT_THROW(graph.remove_edge(foreign), GraphError);
+}
+
+TEST(GraphTest, SwapEmptyGraphsStaysEmpty) {
+    Graph<int> a;
+    Graph<int> b;
+    a.swap(b);
+    EXPECT_TRUE(a.empty());
+    EXPECT_TRUE(b.empty());
+}
+
+TEST(GraphTest, EmptyGraphsCompareEqual) {
+    Graph<int> a;
+    Graph<int> b;
+    EXPECT_TRUE(a == b);
+    EXPECT_FALSE(a != b);
+    EXPECT_FALSE(a < b);
+    EXPECT_TRUE(a <= b);
+    EXPECT_TRUE(a >= b);
+    EXPECT_FALSE(a > b);
+}
+
+TEST(GraphTest, ErrorMessagesCarryTheOperationName) {
+    Graph<int> graph;
+    bool caught = false;
+    try {
+        graph.degree(5);
+        FAIL() << "degree on an empty graph must throw";
+    } catch (const GraphError& error) {
+        caught = true;
+        EXPECT_NE(std::string(error.what()).find("degree"), std::string::npos);
+    }
+    EXPECT_TRUE(caught);
+}
