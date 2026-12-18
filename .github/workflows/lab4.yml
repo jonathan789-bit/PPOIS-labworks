@@ -1,0 +1,86 @@
+name: Lab4 CI/CD Pipeline
+
+on:
+  push:
+    branches: ["main", "feature**", "lab4**"]
+    paths: ["lab4/**", ".github/workflows/lab4.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["lab4/**", ".github/workflows/lab4.yml"]
+
+jobs:
+  build-test-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure (Release)
+        working-directory: lab4
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build (Release)
+        working-directory: lab4
+        run: cmake --build build --config Release -j
+
+      - name: Run tests (Release)
+        working-directory: lab4/build
+        run: ctest -C Release --output-on-failure
+
+      - name: Lint with clang-tidy
+        working-directory: lab4
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang-tidy
+          clang-tidy --version
+          clang-tidy -quiet -header-filter='.*lab4/include/.*' \
+            cli/main.cpp tests/test_sorting.cpp tests/test_graph.cpp -- \
+            -std=c++17 -I include
+
+      - name: Configure (Debug with coverage)
+        working-directory: lab4
+        run: >
+          cmake -B build-cov -S . -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS="--coverage" -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+
+      - name: Build (Debug with coverage)
+        working-directory: lab4
+        run: cmake --build build-cov -j
+
+      - name: Run tests (coverage build)
+        working-directory: lab4/build-cov
+        run: ./lab4_tests
+
+      - name: Generate coverage report
+        working-directory: lab4/build-cov
+        run: |
+          sudo apt-get install -y -qq lcov
+          lcov --capture --directory . --output-file coverage.info
+          lcov --extract coverage.info '*/lab4/include/*' --output-file coverage.info
+          lcov --list coverage.info
+
+      - name: Enforce 90% coverage
+        working-directory: lab4/build-cov
+        run: |
+          LINES=$(lcov --list coverage.info | grep -oE '[0-9]+\.[0-9]%' | tail -1 | tr -d '%')
+          echo "Line coverage: $LINES%"
+          awk -v l="$LINES" 'BEGIN { if (l + 0 < 90.0) { print "Coverage below 90%"; exit 1 } }'
+
+      - name: Package release artifact
+        working-directory: lab4/build
+        run: |
+          mkdir -p release
+          cp lab4_cli release/
+          tar -czf lab4-linux-x64.tar.gz release
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lab4-v${{ github.run_number }}
+          name: Lab 4 release ${{ github.run_number }}
+          files: lab4/build/lab4-linux-x64.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
